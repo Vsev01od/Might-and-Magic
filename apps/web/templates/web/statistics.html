@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Статистика · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Статистика</h1><p>Выбери день в календаре, чтобы увидеть занятия и выполненные задачи.</p></header>
+<div class="stats">
+    <section class="panel metric"><h2>За всё время</h2><p class="value">{{ report.lifetime_hours|floatformat:"-2" }} <small>ч</small></p><p class="muted">Записей занятий: {{ report.lifetime_sessions }}</p></section>
+    <section class="panel metric"><h2>Часы за {{ year }} год</h2><p class="value">{{ report.year_hours|floatformat:"-2" }} <small>ч</small></p><p class="muted">Записей занятий: {{ report.year_sessions }}</p></section>
+    <section class="panel metric"><h2>Дни с занятиями в {{ year }} году</h2><p class="value">{{ report.active_days }}</p></section>
+</div>
+{% if selected %}
+<section id="day-detail" class="panel">
+    <div class="section-top">
+        <h2>{{ selected|date:"j E Y" }}{% if selected == today %} · Сегодня{% endif %}</h2>
+        <a href="{% url 'web:day' %}?date={{ selected|date:'Y-m-d' }}">План этого дня →</a>
+    </div>
+    {% if detail.logs %}
+        <p>Всего {{ detail.total|floatformat:"-2" }} мин · {% for skill, minutes in detail.by_skill %}{{ skill.name }} {{ minutes|floatformat:"-2" }} мин{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <ul class="rows">{% for log in detail.logs %}
+            <li class="data-row"><div><strong>{{ log.skill.name }}</strong>{% if log.task %} · {{ log.task.title }}{% endif %}
+                <div class="muted">{{ log.get_source_display }}{% if log.note %} · {{ log.note }}{% endif %}</div></div><strong>{{ log.minutes|floatformat:"-2" }} мин</strong>
+            </li>
+        {% endfor %}</ul>
+    {% else %}<p class="muted">За этот день нет сохранённых занятий.</p>{% endif %}
+    {% if detail.completed or detail.completed_steps %}
+        <h3>Выполненные задачи и шаги</h3>
+        <ul>
+            {% for task in detail.completed %}<li>{{ task.title }}{% if task.goal_step %} · {{ task.goal_step.goal.title }}{% endif %}</li>{% endfor %}
+            {% for step in detail.completed_steps %}<li>{{ step.title }} · {{ step.goal.title }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+</section>
+{% endif %}
+<section class="panel calendar-panel">
+    <div class="section-top">
+        <h2>Календарь · {{ year }}</h2>
+        <nav class="actions" aria-label="Выбор года">
+            {% if previous %}<a href="?year={{ previous }}">← {{ previous }}</a>{% endif %}
+            {% if following %}<a href="?year={{ following }}">{{ following }} →</a>{% endif %}
+        </nav>
+    </div>
+    <p class="muted">Цвет показывает навык, которому уделено больше всего времени. Точка отмечает выполненную задачу или шаг.</p>
+    {% if report.skills %}
+    <ul class="calendar-legend">
+        {% for skill in report.skills %}<li><span class="swatch color-{{ skill.color }}" aria-hidden="true"></span>{{ skill.name }} · {{ skill.minutes|floatformat:"-2" }} мин</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <div class="months">
+    {% for month in months %}
+        <section>
+            <h3>{{ month.name }}</h3>
+            <div class="month-grid">
+                {% for day in weekdays %}<span class="weekday">{{ day }}</span>{% endfor %}
+                {% for cell in month.cells %}
+                    {% if cell %}
+                        <a class="calendar-day{% if cell.activity %} color-{{ cell.activity.color }}{% endif %}{% if cell.completed %} has-completed{% endif %}"
+                           href="?date={{ cell.date|date:'Y-m-d' }}#day-detail"
+                           {% if cell.date == selected %}aria-current="date"{% endif %}
+                           aria-label="{{ cell.date|date:'j E Y' }}{% if cell.activity %}, {{ cell.activity.name }}, всего {{ cell.activity.minutes|floatformat:'-2' }} мин{% endif %}{% if cell.completed %}, есть завершённые дела{% endif %}"
+                           title="{% if cell.activity %}{{ cell.activity.name }} · всего {{ cell.activity.minutes|floatformat:'-2' }} мин{% else %}{{ cell.date|date:'j E Y' }}{% endif %}">{{ cell.date.day }}</a>
+                    {% else %}<span aria-hidden="true"></span>{% endif %}
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+    </div>
+</section>
+{% endblock %}

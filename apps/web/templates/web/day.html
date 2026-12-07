@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}План дня · Хроники Героя{% endblock %}
+{% block content %}
+<header class="section-top page-title">
+    <div class="page-heading"><h1>План дня</h1><p>{{ day|date:"j E Y" }} · Запланировано {{ minutes }} мин</p></div>
+    <a class="button" href="{{ week_url }}">План этой недели →</a>
+</header>
+<nav class="actions" aria-label="Выбор дня">
+    {% if previous %}<a href="{{ previous }}">← Предыдущий день</a>{% endif %}
+    <a href="{% url 'web:day' %}">Сегодня</a>
+    {% if following %}<a href="{{ following }}">Следующий день →</a>{% endif %}
+</nav>
+<form class="filter-form" method="get">
+    <label for="choose-day">Перейти к дате</label>
+    <input id="choose-day" type="date" name="date" value="{{ day|date:'Y-m-d' }}" required>
+    <button>Открыть</button>
+</form>
+<div class="split aside-layout">
+    <section class="panel">
+        <h2>Задачи дня</h2>
+        {% if tasks %}{% include "web/planned_tasks.html" with tasks=tasks from_day=True only %}
+        {% else %}<p class="muted">Добавь задачу или запланируй любой шаг из раздела «Цели».</p>{% endif %}
+    </section>
+    <section class="panel">
+        <h2>Добавить задачу</h2>
+        <form class="account-form" method="post">
+            {% csrf_token %}{{ form.as_div }}<button class="primary" type="submit">Добавить в план дня</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

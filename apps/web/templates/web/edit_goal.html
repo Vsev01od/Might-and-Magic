@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Хроники Героя{% endblock %}
+{% block content %}
+<section class="panel account-panel">
+    <p>{% if back %}<a href="{% url 'web:goal' back.pk %}">← К цели</a>{% else %}<a href="{% url 'web:goals' %}">← К списку целей</a>{% endif %}</p>
+    <h1>{{ title }}</h1>
+    <form class="account-form" method="post">
+        {% csrf_token %}{{ form.as_div }}
+        <button class="primary" type="submit">Сохранить</button>
+    </form>
+</section>
+{% endblock %}

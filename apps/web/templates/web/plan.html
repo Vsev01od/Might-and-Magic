@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}План недели · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>План недели</h1>
+    <p>Оцени время на задачи и отмечай выполненные. За выполнение герой получает {{ task_bonus }} золота.</p>
+</header>
+<div class="panel">
+    <div class="section-top">
+        <h2>Неделя с {{ monday|date:"d.m.Y" }}</h2>
+        <nav class="actions" aria-label="Выбор недели">
+            {% if previous %}<a href="{{ previous }}">← Предыдущая</a>{% endif %}
+            <a href="{% url 'web:day' %}?date={{ monday|date:'Y-m-d' }}">Открыть понедельник</a>
+            {% if following %}<a href="{{ following }}">Следующая →</a>{% endif %}
+        </nav>
+    </div>
+    {% if plan %}
+        <div class="section-top">
+            <p>Запланировано <strong>{{ minutes }} из {{ limit }}</strong> минут <span class="pill">{{ plan.get_status_display }}</span></p>
+            {% if plan.status == "draft" %}
+                <form method="post">{% csrf_token %}<button name="action" value="approve">Утвердить план</button></form>
+            {% endif %}
+        </div>
+        {% if minutes > limit %}<p class="notice">Задачи занимают больше времени, чем задано в профиле на неделю.</p>{% endif %}
+    {% else %}
+        <p>План на эту неделю ещё не создан.</p>
+        <form method="post">{% csrf_token %}<button class="primary" name="action" value="create">Создать план</button></form>
+    {% endif %}
+</div>
+{% if plan %}
+<div class="split aside-layout">
+    <section class="panel">
+        <h2>Задачи</h2>
+        {% if tasks %}{% include "web/planned_tasks.html" with tasks=tasks only %}
+        {% else %}<p class="muted">Добавь первую задачу. Например, «Решить 5 упражнений» за 30 минут.</p>{% endif %}
+    </section>
+    <section class="panel">
+        <h2>Добавить задачу</h2>
+        <form class="account-form" method="post">{% csrf_token %}{{ form.as_div }}<button class="primary" name="action" value="add">Добавить задачу</button></form>
+    </section>
+</div>
+{% endif %}
+{% endblock %}

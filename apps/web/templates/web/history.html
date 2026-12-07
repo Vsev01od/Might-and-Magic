@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}История · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>История начислений</h1>
+    <p>Здесь видно, сколько опыта, золота и очков прибавилось или списалось после отмены.</p>
+</header>
+<section class="panel">
+    <form class="filter-form" method="get">
+        <label for="kind">Вид начисления</label>
+        <select id="kind" name="kind">
+            <option value="">Все виды</option>
+            {% for value, label in kinds %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button>Показать</button>
+    </form>
+    {% if page %}
+    <ul class="rows">
+        {% for entry in page %}
+        <li class="data-row">
+            <div>
+                <strong>{{ entry.get_kind_display }}</strong>
+                <div class="muted">{{ entry.get_reason_display }}{% if entry.timelog %} · {{ entry.timelog.skill.name }}{% endif %}{% if entry.task %} · {{ entry.task.title }}{% endif %} · {{ entry.created_at|date:"d.m.Y H:i" }}</div>
+            </div>
+            <strong class="{% if entry.amount > 0 %}positive{% elif entry.amount < 0 %}danger{% endif %}">{% if entry.amount > 0 %}+{% endif %}{{ entry.amount|floatformat:"-4" }}</strong>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}<p class="muted">{% if kind %}По этому виду пока нет начислений.{% else %}Здесь появятся награды за занятия и выполненные задачи.{% endif %}</p>{% endif %}
+    {% if page.has_other_pages %}
+    <nav class="actions" aria-label="Страницы истории">
+        {% if page.has_previous %}<a href="?kind={{ kind|urlencode }}&amp;page={{ page.previous_page_number }}">← Назад</a>{% endif %}
+        <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?kind={{ kind|urlencode }}&amp;page={{ page.next_page_number }}">Дальше →</a>{% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Хроники Героя{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#content">Перейти к содержимому</a>
+    {% with current=request.resolver_match.url_name %}
+    <header class="site-header">
+        <div class="shell header-layout">
+            <a class="brand" href="{% url 'web:home' %}">
+                <span class="brand-mark" aria-hidden="true">✦</span> Хроники Героя
+            </a>
+            {% if user.is_authenticated %}
+                <nav aria-label="Основная навигация" class="main-nav">
+                    <a href="{% url 'web:hero' %}"{% if current == 'hero' %} aria-current="page"{% endif %}>Обзор</a>
+                    <a href="{% url 'web:goals' %}"{% if current == 'goals' or current == 'goal' %} aria-current="page"{% endif %}>Цели</a>
+                    <a href="{% url 'web:skills' %}"{% if current == 'skills' %} aria-current="page"{% endif %}>Навыки</a>
+                    <a href="{% url 'web:time' %}"{% if current == 'time' %} aria-current="page"{% endif %}>Занятия</a>
+                    <a href="{% url 'web:day' %}"{% if current == 'day' %} aria-current="page"{% endif %}>План дня</a>
+                    <a href="{% url 'web:plan' %}"{% if current == 'plan' or current == 'task-edit' %} aria-current="page"{% endif %}>План недели</a>
+                    <a href="{% url 'web:statistics' %}"{% if current == 'statistics' %} aria-current="page"{% endif %}>Статистика</a>
+                    <a href="{% url 'web:history' %}"{% if current == 'history' %} aria-current="page"{% endif %}>История</a>
+                </nav>
+                <div class="account-nav">
+                    <a href="{% url 'web:profile' %}"{% if current == 'profile' %} aria-current="page"{% endif %}>Профиль</a>
+                    <form method="post" action="{% url 'web:logout' %}">
+                        {% csrf_token %}
+                        <button class="text-button" type="submit">Выйти</button>
+                    </form>
+                </div>
+            {% else %}
+                <nav class="account-nav" aria-label="Аккаунт">
+                    <a href="{% url 'web:login' %}">Войти</a>
+                    <a class="button secondary" href="{% url 'web:register' %}">Создать героя</a>
+                </nav>
+            {% endif %}
+        </div>
+    </header>
+    {% endwith %}
+    <main class="shell content" id="content">
+        {% for message in messages %}
+            <p role="status" class="notice {{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="shell site-footer">
+        <span>Хроники Героя</span>
+        <div class="actions">
+            <a href="{% url 'web:status' %}">Состояние сервиса</a>
+            {% if user.is_authenticated %}<a href="{% url 'api-docs' %}">API</a>{% endif %}
+        </div>
+    </footer>
+</body>
+</html>

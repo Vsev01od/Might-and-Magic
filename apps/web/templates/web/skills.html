@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Навыки · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Навыки</h1>
+    <p>Добавь то, в чём хочешь стать лучше. Занятия приносят очки выбранному навыку.</p>
+</header>
+<div class="split aside-layout">
+    <section class="panel">
+        <h2>Мои навыки</h2>
+        {% if nodes %}
+            {% include "web/skill_branch.html" with nodes=nodes colors=colors only %}
+            <p><a href="{% url 'web:time' %}">Перейти к занятиям <span aria-hidden="true">→</span></a></p>
+        {% else %}
+            <p class="muted">Пример дерева — «Программирование» → «Python». Можно начать с одного навыка и добавить поднавыки позже.</p>
+        {% endif %}
+    </section>
+    <section class="panel" id="add-skill">
+        <h2>Добавить навык</h2>
+        <form class="account-form" method="post">
+            {% csrf_token %}{{ form.as_div }}
+            <button class="primary" type="submit">Добавить навык</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

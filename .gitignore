@@ -1,0 +1,55 @@
+# Локальные настройки и секреты. Образец настроек входит в репозиторий.
+.env
+.env.*
+!.env.example
+/.secrets/
+
+# Окружения Python и локальные файлы проверок проекта
+/.venv/
+/venv/
+/.local/
+
+# Байт-код и артефакты сборки Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+
+# База Django и служебные файлы транзакций SQLite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Данные и выгрузки локального запуска Django
+/media/
+/staticfiles/
+/backups/
+/logs/
+*.log
+/.local-schema.yml
+
+# Тесты, линтеры и покрытие
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+/htmlcov/
+/coverage.xml
+/junit.xml
+
+# Личные настройки редакторов и служебные файлы ОС
+/.idea/
+/.vscode/*
+!/.vscode/extensions.json
+!/.vscode/tasks.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

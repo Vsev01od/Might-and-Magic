@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Обзор · Хроники Героя{% endblock %}
+{% block content %}
+<section class="banner hero-banner">
+    <div>
+        <span class="rank-label">{{ hero.rank.name }}</span>
+        <h1>{{ hero.name }}</h1>
+        {% if hero.goal_text %}<p class="hero-goal">{{ hero.goal_text }}</p>{% endif %}
+        {% if timer %}
+            <p><strong>Таймер идёт</strong> · {{ timer.skill.name }} · с {{ timer.started_at|date:"H:i" }}</p>
+            <a class="button primary" href="{% url 'web:time' %}#timer">Открыть таймер <span aria-hidden="true">→</span></a>
+        {% elif has_skills %}
+            <p>Запиши занятие, чтобы получить опыт, золото и очки навыка.</p>
+            <a class="button primary" href="{% url 'web:time' %}#manual">Записать занятие <span aria-hidden="true">→</span></a>
+        {% else %}
+            <p>Начни с навыка, который хочешь развивать. Например, Python или английский.</p>
+            <a class="button primary" href="{% url 'web:skills' %}#add-skill">Добавить первый навык <span aria-hidden="true">→</span></a>
+        {% endif %}
+    </div>
+    <div class="banner-art" aria-hidden="true"><span>✦</span></div>
+</section>
+<div class="stats">
+    <section class="panel metric">
+        <h2>Часы за неделю</h2>
+        <p class="value">{{ hours|floatformat:"-2" }} <small>из {{ hero.weekly_hours_goal }} ч</small></p>
+        <p class="muted">Неделя с {{ monday|date:"d.m" }}</p>
+    </section>
+    <section class="panel metric">
+        <h2>Опыт</h2>
+        <p class="value">{{ hero.xp|floatformat:"-4" }}</p>
+        {% if next_rank %}
+            <progress value="{{ progress }}" max="100" aria-label="Прогресс до следующего ранга">{{ progress }}%</progress>
+            <p class="muted">До ранга «{{ next_rank.name }}» — {{ remaining|floatformat:"-4" }} опыта</p>
+        {% else %}<p class="muted">Достигнут высший ранг</p>{% endif %}
+    </section>
+    <section class="panel metric">
+        <h2>Золото</h2>
+        <p class="value">{{ hero.gold|floatformat:"-4" }}</p>
+        <a href="{% url 'web:history' %}?kind=gold">История начислений <span aria-hidden="true">→</span></a>
+    </section>
+</div>
+<div class="split">
+    <section class="panel">
+        <h2>План недели</h2>
+        <p class="muted">Разбей цель на задачи. За каждую выполненную задачу герой получит {{ task_bonus }} золота.</p>
+        <div class="actions"><a href="{% url 'web:goals' %}">Цели →</a><a href="{% url 'web:day' %}">План дня →</a><a href="{% url 'web:plan' %}">План недели →</a></div>
+    </section>
+    <section class="panel">
+        <h2>Навыки</h2>
+        <p class="muted">Посмотри, сколько очков принесли занятия по каждому навыку.</p>
+        <a href="{% url 'web:skills' %}">Открыть навыки <span aria-hidden="true">→</span></a>
+        <p><a href="{% url 'web:statistics' %}">Календарь занятий →</a></p>
+    </section>
+</div>
+{% endblock %}

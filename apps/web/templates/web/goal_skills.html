@@ -1,0 +1,7 @@
+<ul class="skill-tree">
+{% for node in nodes %}
+    <li>{{ node.skill.name }} <span class="pill">{{ node.total|floatformat:"-4" }} очк.</span>
+        {% if node.children %}{% include "web/goal_skills.html" with nodes=node.children only %}{% endif %}
+    </li>
+{% endfor %}
+</ul>

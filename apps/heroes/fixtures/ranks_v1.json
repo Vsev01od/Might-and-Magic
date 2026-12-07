@@ -1,0 +1,112 @@
+[
+  {
+    "model": "heroes.rank",
+    "pk": 1,
+    "fields": {
+      "order": 1,
+      "slug": "troglodyte",
+      "name": "Троглодит",
+      "min_xp": "0",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 2,
+    "fields": {
+      "order": 2,
+      "slug": "harpy",
+      "name": "Гарпия",
+      "min_xp": "100",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 3,
+    "fields": {
+      "order": 3,
+      "slug": "goblin",
+      "name": "Гоблин",
+      "min_xp": "300",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 4,
+    "fields": {
+      "order": 4,
+      "slug": "orc",
+      "name": "Орк",
+      "min_xp": "700",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 5,
+    "fields": {
+      "order": 5,
+      "slug": "griffin",
+      "name": "Грифон",
+      "min_xp": "1300",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 6,
+    "fields": {
+      "order": 6,
+      "slug": "minotaur",
+      "name": "Минотавр",
+      "min_xp": "2200",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 7,
+    "fields": {
+      "order": 7,
+      "slug": "mage",
+      "name": "Маг",
+      "min_xp": "3500",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 8,
+    "fields": {
+      "order": 8,
+      "slug": "angel",
+      "name": "Ангел",
+      "min_xp": "5200",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 9,
+    "fields": {
+      "order": 9,
+      "slug": "devil",
+      "name": "Дьявол",
+      "min_xp": "7500",
+      "description": ""
+    }
+  },
+  {
+    "model": "heroes.rank",
+    "pk": 10,
+    "fields": {
+      "order": 10,
+      "slug": "black-dragon",
+      "name": "Чёрный дракон",
+      "min_xp": "10000",
+      "description": ""
+    }
+  }
+]

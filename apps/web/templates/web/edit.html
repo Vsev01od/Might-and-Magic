@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Хроники Героя{% endblock %}
+{% block content %}
+<section class="panel account-panel">
+    <h1>{{ title }}</h1>
+    <form class="account-form" method="post">
+        {% csrf_token %}{{ form.as_div }}
+        <button class="primary" type="submit">Сохранить</button>
+    </form>
+</section>
+{% endblock %}

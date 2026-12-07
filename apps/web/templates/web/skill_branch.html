@@ -1,0 +1,35 @@
+<ul class="skill-tree">
+    {% for node in nodes %}
+        <li>
+            <div class="section-top">
+                <strong>{{ node.skill.name }}</strong>
+                <span class="pill">{{ node.total|floatformat:"-4" }} очк.{% if node.skill.is_archived %} · В архиве{% endif %}</span>
+            </div>
+            <details>
+                <summary>Управление навыком</summary>
+                <form class="account-form" method="post" action="{% url 'web:skill-action' node.skill.pk 'rename' %}">
+                    {% csrf_token %}
+                    <label>Название <input name="name" maxlength="60" required value="{{ node.skill.name }}"></label>
+                    <label>Цвет в календаре
+                        <select name="color">
+                            <option value="">Автоматически</option>
+                            {% for value, label in colors %}<option value="{{ value }}"{% if node.skill.color == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <button>Сохранить</button>
+                </form>
+                <div class="actions">
+                    {% if not node.skill.is_archived %}
+                        <form method="post" action="{% url 'web:skill-action' node.skill.pk 'archive' %}">
+                            {% csrf_token %}<button class="text-button">Архивировать ветку</button>
+                        </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'web:skill-action' node.skill.pk 'delete' %}">
+                        {% csrf_token %}<button class="text-button danger">Удалить пустой навык</button>
+                    </form>
+                </div>
+            </details>
+            {% if node.children %}{% include "web/skill_branch.html" with nodes=node.children colors=colors only %}{% endif %}
+        </li>
+    {% endfor %}
+</ul>

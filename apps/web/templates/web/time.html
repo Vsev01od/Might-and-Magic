@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Занятия · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <h1>Учёт времени</h1>
+    <p>За 60 минут занятий · {{ rates.xp }} опыта, {{ rates.gold }} золота и {{ rates.points }} очк. навыка.</p>
+</header>
+{% if has_skills or timer %}
+<div class="split">
+    <section class="panel" id="timer">
+        <h2>Таймер</h2>
+        {% if timer %}
+            <p class="timer-state"><strong>Таймер идёт</strong> · {{ timer.skill.name }} · с {{ timer.started_at|date:"H:i:s" }}</p>
+            <div class="actions">
+                <form method="post" action="{% url 'web:finish-timer' timer.pk 'stop' %}">
+                    {% csrf_token %}<button class="primary">Остановить и записать</button>
+                </form>
+                <form method="post" action="{% url 'web:finish-timer' timer.pk 'cancel' %}">
+                    {% csrf_token %}<button class="text-button">Сбросить без записи</button>
+                </form>
+            </div>
+            {{ timer_form.non_field_errors }}
+        {% else %}
+            <p class="muted">Начинаешь сейчас? Выбери навык и запусти таймер.</p>
+            <form class="account-form" method="post">
+                {% csrf_token %}{{ timer_form.as_div }}
+                <button class="primary" name="action" value="start">Запустить таймер</button>
+            </form>
+        {% endif %}
+    </section>
+    <section class="panel" id="manual">
+        <h2>Записать вручную</h2>
+        <p class="muted">Уже позанимался? Укажи дату и время в минутах.</p>
+        <form class="account-form" method="post">
+            {% csrf_token %}{{ form.as_div }}
+            <button class="primary" name="action" value="log">Сохранить занятие</button>
+        </form>
+    </section>
+</div>
+{% else %}
+<section class="panel">
+    <h2>Сначала добавь навык</h2>
+    <p>К нему будут привязаны время занятий и очки.</p>
+    <a class="button primary" href="{% url 'web:skills' %}#add-skill">Добавить навык <span aria-hidden="true">→</span></a>
+</section>
+{% endif %}
+<section class="panel">
+    <div class="section-top">
+        <h2>Последние занятия</h2>
+        <a href="{% url 'web:history' %}">История начислений <span aria-hidden="true">→</span></a>
+    </div>
+    {% if logs %}
+    <ul class="rows">
+        {% for log in logs %}
+            <li class="data-row">
+                <div>
+                    <strong>{{ log.skill.name }}</strong>
+                    <div class="muted">{{ log.logged_on|date:"d.m.Y" }} · {{ log.get_source_display }}{% if log.task %} · {{ log.task.title }}{% endif %}</div>
+                    {% if log.note %}<p>{{ log.note }}</p>{% endif %}
+                </div>
+                <div class="actions">
+                    <strong>{{ log.minutes|floatformat:"-2" }} мин</strong>
+                    <form method="post" action="{% url 'web:remove-log' log.pk %}">
+                        {% csrf_token %}<button class="text-button danger">Отменить запись</button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Здесь появится первое сохранённое занятие.</p>{% endif %}
+</section>
+{% endblock %}

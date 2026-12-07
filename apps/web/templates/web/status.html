@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Состояние приложения · Хроники Героя{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Состояние приложения</h1></header>
+<dl class="panel status-list">
+    <div><dt>Веб-приложение</dt><dd>Работает</dd></div>
+    <div><dt>База данных</dt>{% if database_ok %}<dd>Подключена</dd>{% else %}<dd class="error">Недоступна</dd>{% endif %}</div>
+</dl>
+{% endblock %}

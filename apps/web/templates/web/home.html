@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="banner welcome">
+    <div>
+        <h1>Твои занятия.<br>Прогресс героя.</h1>
+        <p>Выбери навык, записывай время и получай опыт за то, чему учишься.</p>
+        <div class="actions">
+            <a class="button primary" href="{% url 'web:register' %}">Создать героя <span aria-hidden="true">→</span></a>
+            <a class="button on-dark" href="{% url 'web:login' %}">Войти</a>
+        </div>
+    </div>
+    <div class="banner-art" aria-hidden="true"><span>✦</span></div>
+</section>
+<div class="intro-grid">
+    <section class="panel"><h2>Выбери навык</h2><p>Например, Python, английский или рисование.</p></section>
+    <section class="panel"><h2>Запиши занятие</h2><p>Включи таймер или внеси время вручную.</p></section>
+    <section class="panel"><h2>Получи награду</h2><p>За час занятий · {{ rates.xp }} опыта, {{ rates.gold }} золота и {{ rates.points }} очк. навыка.</p></section>
+</div>
+{% endblock %}
