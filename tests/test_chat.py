@@ -6,11 +6,16 @@ import pytest
 from django.urls import reverse
 
 from apps.accounts.models import User
-from apps.ai.services import SYSTEM_PROMPT_PATH, ChatError, change_budget, reply
+from apps.ai.services import ChatError, change_budget, reply
+
+TEST_PROMPT = "Отвечай кратко."
 
 
 @pytest.fixture
-def budget(settings, tmp_path):
+def budget(settings, tmp_path, monkeypatch):
+    prompt_path = tmp_path / "system.txt"
+    prompt_path.write_text(TEST_PROMPT, encoding="utf-8")
+    monkeypatch.setattr("apps.ai.services.SYSTEM_PROMPT_PATH", prompt_path)
     settings.CHAT_BUDGET_FILE = tmp_path / "budget.sqlite3"
     settings.CHAT_TOKEN_BUDGET = 1500
     settings.YANDEX_FOLDER_ID = "test"
@@ -30,10 +35,7 @@ def test_chat_remembers_only_session(client, budget):
         for question in ("Привет", "Продолжай"):
             assert client.post(url, {"question": question}).status_code == 302
         messages = json.loads(api.call_args.args[0].data)["messages"]
-    assert messages[0] == {
-        "role": "system",
-        "content": SYSTEM_PROMPT_PATH.read_text("utf-8").strip(),
-    }
+    assert messages[0] == {"role": "system", "content": TEST_PROMPT}
     assert [m["content"] for m in messages[1:]] == ["Привет", "Ответ", "Продолжай"]
     assert "Продолжай" in client.get(url).content.decode()
     client.logout()
