@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.db import transaction
 
-from .models import Hero, Rank
+from .models import Hero, PlanningQuestionnaire, Rank
 
 
 def lock_hero(hero: Hero) -> Hero:
@@ -23,3 +23,8 @@ def update_profile(hero, **fields):
             setattr(hero, name, Hero._meta.get_field(name).clean(value, hero))
     hero.save(update_fields=["name", "goal_text", "weekly_hours_goal"])
     return hero
+
+
+def save_planning_questionnaire(hero, answers):
+    questionnaire, _ = PlanningQuestionnaire.objects.update_or_create(hero=hero, defaults=answers)
+    return questionnaire

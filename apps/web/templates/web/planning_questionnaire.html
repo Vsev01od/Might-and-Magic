@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Анкета для планирования недели · Хроники Героя{% endblock %}
+{% block content %}
+<header class="section-top page-title">
+    <div class="page-heading"><h1>Анкета для планирования недели</h1></div>
+    <a class="button secondary" href="{% url 'web:profile' %}">Вернуться в профиль</a>
+</header>
+<section class="panel">
+    <p class="muted">Ответы можно обновить, когда изменятся цели или расписание.</p>
+    <form class="account-form" method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <button type="submit">Сохранить ответы</button>
+    </form>
+</section>
+{% endblock %}

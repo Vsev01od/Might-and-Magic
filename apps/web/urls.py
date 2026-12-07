@@ -4,6 +4,7 @@ from django.urls import path
 from . import activity_views, goal_views, planning_views, stat_views
 from .chat_views import chat_page, clear_chat
 from .forms import EmailLoginForm
+from .questionnaire import planning_questionnaire
 from .views import hero_page, home, register, status_page
 
 app_name = "web"
@@ -24,6 +25,7 @@ urlpatterns = [
     path("tasks/<int:pk>/edit/", planning_views.task_edit, name="task-edit"),
     path("tasks/<int:pk>/<slug:action>/", planning_views.task_action, name="task-action"),
     path("profile/", planning_views.profile_page, name="profile"),
+    path("profile/questionnaire/", planning_questionnaire, name="planning-questionnaire"),
     path("history/", planning_views.history_page, name="history"),
     path("", home, name="home"),
     path("health/", status_page, name="status"),

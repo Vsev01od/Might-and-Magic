@@ -19,6 +19,7 @@
     </section>
     <section class="panel">
         <h2>Настройки героя</h2>
+        <p><a href="{% url 'web:planning-questionnaire' %}">Анкета для планирования недели →</a></p>
         <form class="account-form" method="post">
             {% csrf_token %}{{ form.as_div }}
             <button type="submit">Сохранить</button>
