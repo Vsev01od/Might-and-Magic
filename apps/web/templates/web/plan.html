@@ -1,43 +1,57 @@
 {% extends "base.html" %}
 {% block title %}План недели · Хроники Героя{% endblock %}
 {% block content %}
-<header class="page-heading">
-    <h1>План недели</h1>
-    <p>Оцени время на задачи и отмечай выполненные. За выполнение герой получает {{ task_bonus }} золота.</p>
-</header>
-<div class="panel">
-    <div class="section-top">
-        <h2>Неделя с {{ monday|date:"d.m.Y" }}</h2>
-        <nav class="actions" aria-label="Выбор недели">
-            {% if previous %}<a href="{{ previous }}">← Предыдущая</a>{% endif %}
-            <a href="{% url 'web:day' %}?date={{ monday|date:'Y-m-d' }}">Открыть понедельник</a>
-            {% if following %}<a href="{{ following }}">Следующая →</a>{% endif %}
-        </nav>
+<header class="section-top page-title">
+    <div class="page-heading">
+        <h1>План недели</h1>
+        <p>{{ monday|date:"j E" }} – {{ sunday|default:monday|date:"j E Y" }} · <strong>{{ minutes }} из {{ limit }}</strong> минут</p>
     </div>
-    {% if plan %}
-        <div class="section-top">
-            <p>Запланировано <strong>{{ minutes }} из {{ limit }}</strong> минут <span class="pill">{{ plan.get_status_display }}</span></p>
+    <nav class="actions" aria-label="Выбор недели">
+        {% if previous %}<a class="button" href="{{ previous }}">← Предыдущая</a>{% endif %}
+        <a class="button" href="{% url 'web:plan' %}">Эта неделя</a>
+        {% if following %}<a class="button" href="{{ following }}">Следующая →</a>{% endif %}
+    </nav>
+</header>
+{% if minutes > limit %}<p class="notice">Задачи занимают больше времени, чем задано в профиле на неделю.</p>{% endif %}
+<div class="week-board" aria-label="Задачи по дням недели">
+    {% for card in cards %}
+    <a class="week-card{% if card.today %} is-today{% endif %}" href="{{ card.url }}"{% if card.today %} aria-current="date"{% endif %}>
+        <div class="week-day-title">
+            <strong>{{ card.day|date:"l"|capfirst }}</strong>
+            <time datetime="{{ card.day|date:'Y-m-d' }}">{{ card.day|date:"d.m" }}</time>
+        </div>
+        {% if card.tasks %}
+        <ul class="week-tasks">
+            {% for task in card.tasks %}
+            <li{% if task.done_at %} class="is-done"{% endif %}>
+                {% if task.starts_at %}<span class="week-time">{% include "web/task_time.html" with task=task only %}</span>{% endif %}
+                <span>{% if task.done_at %}<span aria-label="Выполнено">✓</span> {% endif %}{{ task.title }}</span>
+                {% if task.skill %}<small>{{ task.skill.name }}</small>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<span class="muted">Нет задач</span>{% endif %}
+        <span class="week-open">{% if card.today %}Сегодня{% else %}Открыть день{% endif %} →</span>
+    </a>
+    {% endfor %}
+</div>
+<section class="panel" id="week-backlog">
+    <div class="section-top">
+        <h2>Задачи без даты</h2>
+        {% if plan %}
+        <details>
+            <summary>{{ plan.get_status_display }}</summary>
             {% if plan.status == "draft" %}
                 <form method="post">{% csrf_token %}<button name="action" value="approve">Утвердить план</button></form>
             {% endif %}
-        </div>
-        {% if minutes > limit %}<p class="notice">Задачи занимают больше времени, чем задано в профиле на неделю.</p>{% endif %}
-    {% else %}
-        <p>План на эту неделю ещё не создан.</p>
-        <form method="post">{% csrf_token %}<button class="primary" name="action" value="create">Создать план</button></form>
-    {% endif %}
-</div>
-{% if plan %}
-<div class="split aside-layout">
-    <section class="panel">
-        <h2>Задачи</h2>
-        {% if tasks %}{% include "web/planned_tasks.html" with tasks=tasks only %}
-        {% else %}<p class="muted">Добавь первую задачу. Например, «Решить 5 упражнений» за 30 минут.</p>{% endif %}
-    </section>
-    <section class="panel">
-        <h2>Добавить задачу</h2>
-        <form class="account-form" method="post">{% csrf_token %}{{ form.as_div }}<button class="primary" name="action" value="add">Добавить задачу</button></form>
-    </section>
-</div>
-{% endif %}
+        </details>
+        {% endif %}
+    </div>
+    {% if backlog %}{% include "web/planned_tasks.html" with tasks=backlog only %}
+    {% else %}<p class="muted">Здесь хранятся задачи недели, которым пока не выбран день.</p>{% endif %}
+    <details{% if form.errors %} open{% endif %}>
+        <summary>Добавить задачу на неделю</summary>
+        <form class="account-form" method="post">{% csrf_token %}{{ form.as_div }}<button class="primary" name="action" value="add">Добавить</button></form>
+    </details>
+</section>
 {% endblock %}

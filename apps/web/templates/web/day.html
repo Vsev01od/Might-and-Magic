@@ -2,30 +2,52 @@
 {% block title %}План дня · Хроники Героя{% endblock %}
 {% block content %}
 <header class="section-top page-title">
-    <div class="page-heading"><h1>План дня</h1><p>{{ day|date:"j E Y" }} · Запланировано {{ minutes }} мин</p></div>
-    <a class="button" href="{{ week_url }}">План этой недели →</a>
+    <div class="page-heading"><h1>{{ day|date:"l"|capfirst }}, {{ day|date:"j E" }}</h1><p>План дня · Запланировано {{ minutes }} мин</p></div>
+    <div class="actions">
+        <a class="button" href="{{ week_url }}">← К неделе</a>
+        <a class="button primary" href="#id_title">Добавить задачу</a>
+    </div>
 </header>
-<nav class="actions" aria-label="Выбор дня">
-    {% if previous %}<a href="{{ previous }}">← Предыдущий день</a>{% endif %}
-    <a href="{% url 'web:day' %}">Сегодня</a>
-    {% if following %}<a href="{{ following }}">Следующий день →</a>{% endif %}
-</nav>
-<form class="filter-form" method="get">
-    <label for="choose-day">Перейти к дате</label>
-    <input id="choose-day" type="date" name="date" value="{{ day|date:'Y-m-d' }}" required>
-    <button>Открыть</button>
-</form>
+<div class="section-top view-toolbar">
+    <nav class="actions" aria-label="Соседние дни">
+        {% if previous %}<a class="button compact" href="{{ previous }}" aria-label="Предыдущий день">←</a>{% endif %}
+        <a class="button compact" href="{% url 'web:day' %}">Сегодня</a>
+        {% if following %}<a class="button compact" href="{{ following }}" aria-label="Следующий день">→</a>{% endif %}
+    </nav>
+    <form class="filter-form" method="get">
+        <label class="sr-only" for="choose-day">Перейти к дате</label>
+        <input id="choose-day" type="date" name="date" value="{{ day|date:'Y-m-d' }}" required>
+        <button>Перейти к дате</button>
+    </form>
+</div>
 <div class="split aside-layout">
     <section class="panel">
-        <h2>Задачи дня</h2>
-        {% if tasks %}{% include "web/planned_tasks.html" with tasks=tasks from_day=True only %}
-        {% else %}<p class="muted">Добавь задачу или запланируй любой шаг из раздела «Цели».</p>{% endif %}
+        <div class="section-top"><h2>Задачи дня</h2><span class="pill">{{ completed|length }} из {{ tasks|length }} готово</span></div>
+        {% if pending %}{% include "web/planned_tasks.html" with tasks=pending from_day=True only %}
+        {% elif not completed %}<p class="muted">На этот день пока ничего не запланировано.</p>
+        {% else %}<p class="muted">Все задачи дня выполнены.</p>{% endif %}
+        {% if completed %}
+            <details class="completed-tasks">
+                <summary>Выполненные · {{ completed|length }}</summary>
+                {% include "web/planned_tasks.html" with tasks=completed from_day=True only %}
+            </details>
+        {% endif %}
     </section>
-    <section class="panel">
+    <section class="panel new-task" id="new-task">
         <h2>Добавить задачу</h2>
         <form class="account-form" method="post">
-            {% csrf_token %}{{ form.as_div }}<button class="primary" type="submit">Добавить в план дня</button>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div>{{ form.title.as_field_group }}</div>
+            <div>{{ form.skill.as_field_group }}</div>
+            <details class="form-details"{% if form.errors or form.starts_at.value or form.ends_at.value or form.estimate_minutes.value %} open{% endif %}>
+                <summary>Время и длительность</summary>
+                <div class="time-fields"><div>{{ form.starts_at.as_field_group }}</div><div>{{ form.ends_at.as_field_group }}</div></div>
+                <div>{{ form.estimate_minutes.as_field_group }}</div>
+            </details>
+            <button class="primary" type="submit">Добавить в план дня</button>
         </form>
+        <p class="muted">Задача с навыком даёт {{ task_points }} очк. за выполнение.</p>
     </section>
 </div>
 {% endblock %}

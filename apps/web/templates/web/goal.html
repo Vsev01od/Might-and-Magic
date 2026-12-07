@@ -2,12 +2,13 @@
 {% block title %}{{ goal.title }} · Хроники Героя{% endblock %}
 {% block content %}
 <header class="page-heading">
-    <p><a href="{% url 'web:goals' %}">← Все цели</a></p>
+    <p><a href="{% url 'web:goals' %}">← Все деревья</a></p>
     <h1>{{ goal.title }}</h1>
+    {% if goal.due_on %}<p>Срок до {{ goal.due_on|date:"j E Y" }}{% if goal.due_on < today and done < rows|length %} · <strong class="danger">Срок прошёл</strong>{% endif %}</p>{% endif %}
     {% if goal.description %}<p class="preserve-lines">{{ goal.description }}</p>{% endif %}
     <div class="actions">
         <a class="button primary" href="{% url 'web:step-new' goal.pk %}">Добавить шаг</a>
-        <a class="button" href="{% url 'web:goal-edit' goal.pk %}">Изменить цель и навыки</a>
+        <a class="button" href="{% url 'web:goal-edit' goal.pk %}">Настройки дерева</a>
     </div>
 </header>
 <div class="split aside-layout">
@@ -21,13 +22,14 @@
                 <div>
                     <strong>{{ step.title }}</strong>
                     <span class="pill">{% if step.done_at %}Готово{% else %}В работе{% endif %}</span>
+                    {% if step.due_on %}<div class="{% if not step.done_at and step.due_on < today %}danger{% else %}muted{% endif %}">До {{ step.due_on|date:"d.m.Y" }}</div>{% endif %}
                     {% if step.parent or step.skill %}<div class="muted">{% if step.parent %}Внутри «{{ step.parent.title }}»{% endif %}{% if step.parent and step.skill %} · {% endif %}{% if step.skill %}{{ step.skill.name }}{% endif %}</div>{% endif %}
                     {% if step.description %}<p class="preserve-lines">{{ step.description }}</p>{% endif %}
                     {% if row.task %}
                         <p>{% if row.task.scheduled_on %}<a href="{% url 'web:day' %}?date={{ row.task.scheduled_on|date:'Y-m-d' }}">В плане на {{ row.task.scheduled_on|date:'d.m.Y' }}</a>{% else %}<a href="{% url 'web:plan' %}?week={{ row.task.plan.week_start|date:'Y-m-d' }}">В плане недели</a>{% endif %}</p>
                     {% endif %}
                     <div class="actions">
-                        {% if not step.done_at %}<a href="{% url 'web:step-schedule' step.pk %}">{% if row.task %}Перенести{% else %}В план дня{% endif %}</a>{% endif %}
+                        {% if not step.done_at %}<a class="button compact" href="{% url 'web:step-schedule' step.pk %}">{% if row.task %}Перенести{% else %}В план дня{% endif %}</a>{% endif %}
                         <a href="{% url 'web:step-edit' goal.pk step.pk %}">Изменить</a>
                         <a href="{% url 'web:step-new' goal.pk %}?parent={{ step.pk }}">Добавить подшаг</a>
                     </div>

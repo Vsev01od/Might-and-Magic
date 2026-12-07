@@ -1,24 +1,61 @@
 {% extends "base.html" %}
-{% block title %}Обзор · Хроники Героя{% endblock %}
+{% block title %}Главная · Хроники Героя{% endblock %}
 {% block content %}
-<section class="banner hero-banner">
-    <div>
-        <span class="rank-label">{{ hero.rank.name }}</span>
-        <h1>{{ hero.name }}</h1>
-        {% if hero.goal_text %}<p class="hero-goal">{{ hero.goal_text }}</p>{% endif %}
-        {% if timer %}
-            <p><strong>Таймер идёт</strong> · {{ timer.skill.name }} · с {{ timer.started_at|date:"H:i" }}</p>
-            <a class="button primary" href="{% url 'web:time' %}#timer">Открыть таймер <span aria-hidden="true">→</span></a>
-        {% elif has_skills %}
-            <p>Запиши занятие, чтобы получить опыт, золото и очки навыка.</p>
-            <a class="button primary" href="{% url 'web:time' %}#manual">Записать занятие <span aria-hidden="true">→</span></a>
+<div class="home-top">
+    <section class="banner hero-banner">
+        <div>
+            <span class="rank-label">{{ hero.rank.name }}</span>
+            <h1>{{ hero.name }}</h1>
+            {% if hero.goal_text %}<p class="hero-goal">{{ hero.goal_text }}</p>{% endif %}
+            {% if timer %}
+                <p class="live-timer"><span aria-hidden="true"></span> Таймер идёт · {{ timer.skill.name }} · с {{ timer.started_at|date:"H:i" }}</p>
+            {% endif %}
+            <div class="actions">
+                {% if timer %}
+                    <a class="button primary" href="{% url 'web:time' %}#timer">Открыть таймер</a>
+                {% elif has_skills %}
+                    <a class="button primary" href="{% url 'web:time' %}#manual">Записать занятие</a>
+                {% else %}
+                    <a class="button primary" href="{% url 'web:skills' %}#add-skill">Добавить первый навык</a>
+                {% endif %}
+                <a class="button on-dark" href="{% url 'web:plan' %}">План недели →</a>
+            </div>
+        </div>
+    </section>
+    <section class="panel today-panel" id="today">
+        <div class="section-top">
+            <h2>Сегодня<span class="today-date">{{ today|date:"j E" }}</span></h2>
+            <span class="pill">{{ today_done }} из {{ today_total }} готово</span>
+        </div>
+        {% if today_pending %}
+            <ul class="rows today-list">
+            {% for task in today_pending %}
+                <li class="data-row">
+                    <div class="task-copy">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.starts_at or task.skill %}
+                        <div class="muted">
+                            {% include "web/task_time.html" with task=task only %}{% if task.starts_at and task.skill %} · {% endif %}{{ task.skill.name|default:"" }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <form method="post" action="{% url 'web:task-action' task.pk 'done' %}?from=home">
+                        {% csrf_token %}<button class="compact" aria-label="Выполнить: {{ task.title }}">Готово</button>
+                    </form>
+                </li>
+            {% endfor %}
+            </ul>
+        {% elif today_total %}
+            <p class="muted">Все задачи на сегодня выполнены.</p>
         {% else %}
-            <p>Начни с навыка, который хочешь развивать. Например, Python или английский.</p>
-            <a class="button primary" href="{% url 'web:skills' %}#add-skill">Добавить первый навык <span aria-hidden="true">→</span></a>
+            <p class="muted">На сегодня пока нет задач.</p>
         {% endif %}
-    </div>
-    <div class="banner-art" aria-hidden="true"><span>✦</span></div>
-</section>
+        <div class="actions today-links">
+            <a href="{% url 'web:day' %}">Открыть день →</a>
+            <a href="{% url 'web:day' %}#id_title">Добавить задачу</a>
+        </div>
+    </section>
+</div>
 <div class="stats">
     <section class="panel metric">
         <h2>Часы за неделю</h2>
@@ -37,19 +74,6 @@
         <h2>Золото</h2>
         <p class="value">{{ hero.gold|floatformat:"-4" }}</p>
         <a href="{% url 'web:history' %}?kind=gold">История начислений <span aria-hidden="true">→</span></a>
-    </section>
-</div>
-<div class="split">
-    <section class="panel">
-        <h2>План недели</h2>
-        <p class="muted">Разбей цель на задачи. За каждую выполненную задачу герой получит {{ task_bonus }} золота.</p>
-        <div class="actions"><a href="{% url 'web:goals' %}">Цели →</a><a href="{% url 'web:day' %}">План дня →</a><a href="{% url 'web:plan' %}">План недели →</a></div>
-    </section>
-    <section class="panel">
-        <h2>Навыки</h2>
-        <p class="muted">Посмотри, сколько очков принесли занятия по каждому навыку.</p>
-        <a href="{% url 'web:skills' %}">Открыть навыки <span aria-hidden="true">→</span></a>
-        <p><a href="{% url 'web:statistics' %}">Календарь занятий →</a></p>
     </section>
 </div>
 {% endblock %}

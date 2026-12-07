@@ -3,9 +3,10 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Sum
+from django.utils import timezone
 
 from apps.heroes.models import Rank
-from apps.planner.services import week_start
+from apps.planner.services import daily_tasks, week_start
 from apps.skills.models import Skill
 from apps.timelog.models import ActiveTimer, TimeLog
 
@@ -19,7 +20,8 @@ def hourly_rates():
 
 
 def dashboard(hero):
-    monday = week_start()
+    today = timezone.localdate()
+    monday = week_start(today)
     minutes = TimeLog.objects.filter(
         hero=hero,
         cancelled_at=None,
@@ -32,6 +34,8 @@ def dashboard(hero):
         if next_rank
         else 100
     )
+    tasks = list(daily_tasks(hero, today))
+    pending = [task for task in tasks if not task.done_at]
     return {
         "hero": hero,
         "monday": monday,
@@ -40,6 +44,9 @@ def dashboard(hero):
         "progress": progress,
         "remaining": next_rank.min_xp - hero.xp if next_rank else 0,
         "has_skills": Skill.objects.filter(hero=hero, is_archived=False).exists(),
-        "task_bonus": settings.TASK_DONE_GOLD_BONUS,
+        "today": today,
+        "today_total": len(tasks),
+        "today_done": len(tasks) - len(pending),
+        "today_pending": pending[:5],
         "timer": ActiveTimer.objects.filter(hero=hero).select_related("skill").first(),
     }

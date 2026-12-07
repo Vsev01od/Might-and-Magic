@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Профиль · Хроники Героя{% endblock %}
+{% block content %}
+<header class="section-top page-title">
+    <div class="page-heading"><h1>Профиль</h1><p>{{ hero.name }} · {{ hero.rank.name }}</p></div>
+    <a class="button primary" href="{% url 'web:skills' %}#add-skill">Добавить навык</a>
+</header>
+<div class="split aside-layout">
+    <section class="panel">
+        <h2>Навыки и прокачка</h2>
+        {% if nodes %}
+            {% include "web/goal_skills.html" with nodes=nodes only %}
+            <p class="muted">У родительского навыка показана сумма очков всей ветки.</p>
+            <p><a href="{% url 'web:skills' %}">Управлять навыками →</a></p>
+        {% else %}
+            <p class="muted">Создай навык и назначь его задаче. Здесь появятся очки за выполненные задачи и время занятий.</p>
+        {% endif %}
+        <p><a href="{% url 'web:history' %}?kind=skill_points">История очков →</a></p>
+    </section>
+    <section class="panel">
+        <h2>Настройки героя</h2>
+        <form class="account-form" method="post">
+            {% csrf_token %}{{ form.as_div }}
+            <button type="submit">Сохранить</button>
+        </form>
+        <form class="logout-form" method="post" action="{% url 'web:logout' %}">
+            {% csrf_token %}<button class="text-button" type="submit">Выйти из аккаунта</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

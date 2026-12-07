@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Цели · Хроники Героя{% endblock %}
+{% block title %}Деревья задач · Хроники Героя{% endblock %}
 {% block content %}
 <header class="section-top page-title">
-    <div class="page-heading"><h1>Цели</h1><p>Разбей большой проект на шаги и перенеси ближайший шаг в план дня.</p></div>
-    <a class="button primary" href="{% url 'web:goal-new' %}">Создать цель</a>
+    <div class="page-heading"><h1>Деревья задач</h1><p>Заведи отдельное дерево на каждый проект. Срок для дерева и отдельных шагов можно указать при необходимости.</p></div>
+    <a class="button primary" href="{% url 'web:goal-new' %}">Создать дерево</a>
 </header>
 {% if goals %}
 <div class="intro-grid">
 {% for goal in goals %}
     <article class="panel">
         <h2><a href="{% url 'web:goal' goal.pk %}">{{ goal.title }}</a></h2>
+        {% if goal.due_on %}<p class="muted">Срок до {{ goal.due_on|date:"j E Y" }}</p>{% endif %}
         {% if goal.description %}<p class="muted">{{ goal.description|truncatechars:145 }}</p>{% endif %}
         <p>Выполнено {{ goal.done }} из {{ goal.total }} шагов</p>
         {% if goal.total %}<progress value="{{ goal.done }}" max="{{ goal.total }}" aria-label="Шаги цели"></progress>{% endif %}

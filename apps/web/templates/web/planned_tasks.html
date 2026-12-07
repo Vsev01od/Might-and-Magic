@@ -1,26 +1,29 @@
 <ul class="rows">
     {% for task in tasks %}
-    <li class="data-row">
-        <div>
+    <li class="data-row task-row{% if task.done_at %} is-done{% endif %}">
+        <div class="task-copy">
             <strong>{{ task.title }}</strong>
             <div class="muted">{{ task.estimate_minutes }} мин · {{ task.get_status_display }}{% if task.skill %} · {{ task.skill.name }}{% endif %}
+                {% if from_day and task.starts_at %} · {% include "web/task_time.html" with task=task only %}{% endif %}
                 {% if task.scheduled_on and not from_day %} · <a href="{% url 'web:day' %}?date={{ task.scheduled_on|date:'Y-m-d' }}">{{ task.scheduled_on|date:'d.m' }}</a>{% endif %}
             </div>
-            {% if task.goal_step %}<p><a href="{% url 'web:goal' task.goal_step.goal_id %}#step-{{ task.goal_step_id }}">{{ task.goal_step.goal.title }}</a></p>{% endif %}
-            {% if not task.done_at %}<a href="{% url 'web:time' %}?task={{ task.pk }}">Записать занятие</a>{% endif %}
-            <details>
-                <summary>Управление задачей</summary>
-                <div class="actions">
-                    <a href="{% url 'web:task-edit' task.pk %}{% if from_day %}?from=day{% endif %}">Изменить</a>
+            {% if task.goal_step %}<a href="{% url 'web:goal' task.goal_step.goal_id %}#step-{{ task.goal_step_id }}">{{ task.goal_step.goal.title }}</a>{% endif %}
+            <div class="actions task-links">
+                {% if not task.done_at %}<a href="{% url 'web:time' %}?task={{ task.pk }}">Записать занятие</a>{% endif %}
+                <details class="task-menu">
+                    <summary>Ещё</summary>
                     <form method="post" action="{% url 'web:task-action' task.pk 'delete' %}{% if from_day %}?from=day{% endif %}">{% csrf_token %}<button class="text-button danger">Убрать из плана</button></form>
-                </div>
-            </details>
+                </details>
+            </div>
         </div>
-        {% if task.done_at %}
-            <form method="post" action="{% url 'web:task-action' task.pk 'reopen' %}{% if from_day %}?from=day{% endif %}">{% csrf_token %}<button>Вернуть в работу</button></form>
-        {% else %}
-            <form method="post" action="{% url 'web:task-action' task.pk 'done' %}{% if from_day %}?from=day{% endif %}">{% csrf_token %}<button class="primary">Выполнить</button></form>
-        {% endif %}
+        <div class="actions task-actions">
+            <a class="button compact" href="{% url 'web:task-edit' task.pk %}{% if from_day %}?from=day{% endif %}">Изменить</a>
+            {% if task.done_at %}
+                <form method="post" action="{% url 'web:task-action' task.pk 'reopen' %}{% if from_day %}?from=day{% endif %}">{% csrf_token %}<button class="compact">Вернуть в работу</button></form>
+            {% else %}
+                <form method="post" action="{% url 'web:task-action' task.pk 'done' %}{% if from_day %}?from=day{% endif %}">{% csrf_token %}<button class="primary compact">Выполнить</button></form>
+            {% endif %}
+        </div>
     </li>
     {% endfor %}
 </ul>

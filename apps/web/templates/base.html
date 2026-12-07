@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0e1119">
     <title>{% block title %}Хроники Героя{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
@@ -17,22 +18,12 @@
             </a>
             {% if user.is_authenticated %}
                 <nav aria-label="Основная навигация" class="main-nav">
-                    <a href="{% url 'web:hero' %}"{% if current == 'hero' %} aria-current="page"{% endif %}>Обзор</a>
-                    <a href="{% url 'web:goals' %}"{% if current == 'goals' or current == 'goal' %} aria-current="page"{% endif %}>Цели</a>
-                    <a href="{% url 'web:skills' %}"{% if current == 'skills' %} aria-current="page"{% endif %}>Навыки</a>
-                    <a href="{% url 'web:time' %}"{% if current == 'time' %} aria-current="page"{% endif %}>Занятия</a>
-                    <a href="{% url 'web:day' %}"{% if current == 'day' %} aria-current="page"{% endif %}>План дня</a>
-                    <a href="{% url 'web:plan' %}"{% if current == 'plan' or current == 'task-edit' %} aria-current="page"{% endif %}>План недели</a>
-                    <a href="{% url 'web:statistics' %}"{% if current == 'statistics' %} aria-current="page"{% endif %}>Статистика</a>
-                    <a href="{% url 'web:history' %}"{% if current == 'history' %} aria-current="page"{% endif %}>История</a>
+                    <a href="{% url 'web:hero' %}"{% if current == 'hero' or current == 'time' %} aria-current="page"{% endif %}>Главная</a>
+                    <a href="{% url 'web:statistics' %}"{% if current == 'statistics' or current == 'history' %} aria-current="page"{% endif %}>Статистика</a>
+                    <a href="{% url 'web:goals' %}"{% if current == 'goals' or current == 'goal' or current == 'goal-new' or current == 'goal-edit' or current == 'step-new' or current == 'step-edit' or current == 'step-schedule' %} aria-current="page"{% endif %}>Деревья задач</a>
+                    <a href="{% url 'web:plan' %}"{% if current == 'plan' or current == 'day' or current == 'task-edit' %} aria-current="page"{% endif %}>План недели</a>
+                    <a href="{% url 'web:profile' %}"{% if current == 'profile' or current == 'skills' %} aria-current="page"{% endif %}>Профиль</a>
                 </nav>
-                <div class="account-nav">
-                    <a href="{% url 'web:profile' %}"{% if current == 'profile' %} aria-current="page"{% endif %}>Профиль</a>
-                    <form method="post" action="{% url 'web:logout' %}">
-                        {% csrf_token %}
-                        <button class="text-button" type="submit">Выйти</button>
-                    </form>
-                </div>
             {% else %}
                 <nav class="account-nav" aria-label="Аккаунт">
                     <a href="{% url 'web:login' %}">Войти</a>

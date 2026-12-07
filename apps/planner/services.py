@@ -1,7 +1,8 @@
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.economy.services import sync_task_reward
@@ -15,6 +16,14 @@ from .models import GoalStep, Task, WeeklyPlan
 def week_start(day=None):
     day = day or timezone.localdate()
     return day - timedelta(days=day.weekday())
+
+
+def daily_tasks(hero, day):
+    return (
+        Task.objects.filter(plan__hero=hero, scheduled_on=day, removed_at=None)
+        .select_related("skill", "goal_step__goal")
+        .order_by(F("starts_at").asc(nulls_last=True), "pk")
+    )
 
 
 @transaction.atomic
@@ -53,6 +62,17 @@ def _save_fields(hero, task, fields):
         if day and week_start(day) != task.plan.week_start:
             task.plan = create_plan(hero, day)
         task.scheduled_on = day
+    for key in ("starts_at", "ends_at"):
+        if key in fields:
+            setattr(task, key, Task._meta.get_field(key).clean(fields[key], task))
+    if task.starts_at is not None or task.ends_at is not None:
+        if task.scheduled_on is None or task.starts_at is None or task.ends_at is None:
+            raise ValidationError("Для временного интервала укажите дату, начало и конец.")
+        if task.starts_at >= task.ends_at:
+            raise ValidationError("Конец задачи должен быть позже начала.")
+        start = datetime.combine(date.min, task.starts_at)
+        end = datetime.combine(date.min, task.ends_at)
+        task.estimate_minutes = (end - start) // timedelta(minutes=1)
     task.full_clean()
     task.save()
     return task
@@ -60,11 +80,21 @@ def _save_fields(hero, task, fields):
 
 @transaction.atomic
 def create_task(
-    hero, plan, title, estimate_minutes, skill=None, *, scheduled_on=None, goal_step=None
+    hero,
+    plan,
+    title,
+    estimate_minutes,
+    skill=None,
+    *,
+    scheduled_on=None,
+    goal_step=None,
+    starts_at=None,
+    ends_at=None,
+    week_of=None,
 ):
     hero = lock_hero(hero)
     if plan is None:
-        plan = create_plan(hero, scheduled_on)
+        plan = create_plan(hero, scheduled_on or week_of)
     if not WeeklyPlan.objects.filter(hero=hero, pk=plan.pk).exists():
         raise ValidationError("План недоступен.")
     if (
@@ -85,6 +115,8 @@ def create_task(
             "estimate_minutes": estimate_minutes,
             "skill": skill,
             "scheduled_on": scheduled_on,
+            "starts_at": starts_at,
+            "ends_at": ends_at,
         },
     )
 

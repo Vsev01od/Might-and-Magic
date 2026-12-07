@@ -20,7 +20,7 @@
         <li class="data-row">
             <div>
                 <strong>{{ entry.get_kind_display }}</strong>
-                <div class="muted">{{ entry.get_reason_display }}{% if entry.timelog %} · {{ entry.timelog.skill.name }}{% endif %}{% if entry.task %} · {{ entry.task.title }}{% endif %} · {{ entry.created_at|date:"d.m.Y H:i" }}</div>
+                <div class="muted">{{ entry.get_reason_display }}{% if entry.timelog %} · {{ entry.timelog.skill.name }}{% elif entry.skill %} · {{ entry.skill.name }}{% endif %}{% if entry.task %} · {{ entry.task.title }}{% elif entry.goal_step %} · {{ entry.goal_step.title }}{% endif %} · {{ entry.created_at|date:"d.m.Y H:i" }}</div>
             </div>
             <strong class="{% if entry.amount > 0 %}positive{% elif entry.amount < 0 %}danger{% endif %}">{% if entry.amount > 0 %}+{% endif %}{{ entry.amount|floatformat:"-4" }}</strong>
         </li>

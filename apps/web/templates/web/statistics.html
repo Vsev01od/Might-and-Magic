@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Статистика · Хроники Героя{% endblock %}
 {% block content %}
-<header class="page-heading"><h1>Статистика</h1><p>Выбери день в календаре, чтобы увидеть занятия и выполненные задачи.</p></header>
+<header class="section-top page-title">
+    <div class="page-heading"><h1>Статистика</h1><p>Выбери день в календаре, чтобы увидеть занятия и выполненные задачи.</p></div>
+    <a class="button" href="{% url 'web:history' %}">История начислений</a>
+</header>
 <div class="stats">
     <section class="panel metric"><h2>За всё время</h2><p class="value">{{ report.lifetime_hours|floatformat:"-2" }} <small>ч</small></p><p class="muted">Записей занятий: {{ report.lifetime_sessions }}</p></section>
     <section class="panel metric"><h2>Часы за {{ year }} год</h2><p class="value">{{ report.year_hours|floatformat:"-2" }} <small>ч</small></p><p class="muted">Записей занятий: {{ report.year_sessions }}</p></section>

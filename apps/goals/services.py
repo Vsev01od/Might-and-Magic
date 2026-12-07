@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.economy.services import sync_step_reward
 from apps.heroes.services import lock_hero
 from apps.planner import services as planner
 from apps.planner.models import Goal, GoalStep, Task
@@ -26,11 +27,12 @@ def owned_step(hero, step):
 
 
 @transaction.atomic
-def save_goal(hero, *, title, description="", skills=(), goal=None):
+def save_goal(hero, *, title, description="", skills=(), due_on=None, goal=None):
     hero = lock_hero(hero)
     goal = owned_goal(hero, goal) if goal else Goal(hero=hero)
     goal.title = title.strip()
     goal.description = description
+    goal.due_on = due_on
     selected = [owned_skill(hero, skill) for skill in skills]
     goal.full_clean()
     goal.save()
@@ -39,7 +41,18 @@ def save_goal(hero, *, title, description="", skills=(), goal=None):
 
 
 @transaction.atomic
-def save_step(hero, goal, *, title, description="", position=0, skill=None, parent=None, step=None):
+def save_step(
+    hero,
+    goal,
+    *,
+    title,
+    description="",
+    position=0,
+    skill=None,
+    parent=None,
+    due_on=None,
+    step=None,
+):
     hero = lock_hero(hero)
     goal = owned_goal(hero, goal)
     step = owned_step(hero, step) if step else GoalStep(goal=goal)
@@ -58,6 +71,7 @@ def save_step(hero, goal, *, title, description="", position=0, skill=None, pare
     step.title = title.strip()
     step.description = description
     step.position = position
+    step.due_on = due_on
     step.parent = parent
     step.skill = owned_skill(hero, skill) if skill else None
     step.full_clean()
@@ -103,6 +117,7 @@ def set_step_done(hero, step, done):
     elif bool(step.done_at) != done:
         step.done_at = timezone.now() if done else None
         step.save(update_fields=["done_at"])
+        sync_step_reward(hero, step)
 
 
 @transaction.atomic

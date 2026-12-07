@@ -17,7 +17,7 @@ def test_demo_and_reconciliation():
     call_command("seed_demo", stdout=output)
     hero = Hero.objects.get()
     assert hero.gold == 15 and hero.xp == 10
-    assert LedgerEntry.objects.count() == 4
+    assert LedgerEntry.objects.count() == 5
     call_command("recalc_economy", stdout=output)
     assert "Расхождений нет" in output.getvalue()
     Hero.objects.update(gold=99, xp=999, rank=Rank.objects.get(order=2))
@@ -28,4 +28,4 @@ def test_demo_and_reconciliation():
     call_command("recalc_economy", stdout=output)
     hero.refresh_from_db()
     assert hero.gold == 15 and hero.xp == 10 and hero.rank.order == 1
-    assert LedgerEntry.objects.count() == 4
+    assert LedgerEntry.objects.count() == 5

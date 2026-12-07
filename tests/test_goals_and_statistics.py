@@ -67,7 +67,7 @@ def test_scheduled_step_is_one_task_and_keeps_completion_and_reward_in_sync(hero
     step.refresh_from_db()
     hero.refresh_from_db()
     assert step.done_at and hero.gold == 10
-    assert LedgerEntry.objects.count() == 1
+    assert LedgerEntry.objects.count() == 2
     goals.set_step_done(hero, step, False)
     hero.refresh_from_db()
     step.refresh_from_db()

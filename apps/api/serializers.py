@@ -86,6 +86,9 @@ class TaskSerializer(serializers.ModelSerializer):
             "plan",
             "title",
             "estimate_minutes",
+            "scheduled_on",
+            "starts_at",
+            "ends_at",
             "skill",
             "status",
             "done_at",
@@ -171,5 +174,6 @@ class LedgerSerializer(serializers.ModelSerializer):
             "timelog",
             "task",
             "reverses",
+            "goal_step",
             "created_at",
         )

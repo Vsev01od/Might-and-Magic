@@ -2,6 +2,7 @@
 {% block title %}{{ title }} · Хроники Героя{% endblock %}
 {% block content %}
 <section class="panel account-panel">
+    {% if back_url %}<p><a href="{{ back_url }}">← Вернуться к плану</a></p>{% endif %}
     <h1>{{ title }}</h1>
     <form class="account-form" method="post">
         {% csrf_token %}{{ form.as_div }}

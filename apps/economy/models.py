@@ -17,6 +17,9 @@ class LedgerQuerySet(models.QuerySet):
 
 class LedgerEntry(models.Model):
     task = models.ForeignKey("planner.Task", on_delete=models.PROTECT, null=True, blank=True)
+    goal_step = models.ForeignKey(
+        "planner.GoalStep", on_delete=models.PROTECT, null=True, blank=True
+    )
 
     class Kind(models.TextChoices):
         XP = "xp", "Опыт"

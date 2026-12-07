@@ -23,11 +23,16 @@ class GoalForm(forms.Form):
     description = forms.CharField(
         label="Какой результат нужен", required=False, widget=forms.Textarea(attrs={"rows": 3})
     )
+    due_on = forms.DateField(
+        label="Срок всего дерева",
+        required=False,
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
     skills = forms.ModelMultipleChoiceField(
         label="Связанные навыки",
         queryset=Skill.objects.none(),
         required=False,
-        help_text="Можно выбрать несколько навыков. Создавать их можно в разделе «Навыки».",
+        help_text="Список навыков можно пополнить в профиле.",
         widget=forms.CheckboxSelectMultiple,
     )
 
@@ -56,6 +61,11 @@ class StepForm(forms.Form):
         help_text="Меньшее число поднимает шаг выше.",
     )
     skill = SkillChoice(label="Навык", queryset=Skill.objects.none(), required=False)
+    due_on = forms.DateField(
+        label="Срок шага",
+        required=False,
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
 
     def __init__(self, hero, goal, *args, step=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -139,6 +149,7 @@ def goal_page(request, pk):
         {
             "goal": goal,
             "rows": rows,
+            "today": timezone.localdate(),
             "done": sum(bool(row.step.done_at) for row in rows),
             "nodes": _skill_branch(skill_tree(hero), related) if related else [],
         },
@@ -151,7 +162,12 @@ def goal_edit(request, pk=None):
     hero = _hero(request)
     goal = get_object_or_404(Goal, hero=hero, pk=pk) if pk is not None else None
     initial = (
-        {"title": goal.title, "description": goal.description, "skills": goal.skills.all()}
+        {
+            "title": goal.title,
+            "description": goal.description,
+            "skills": goal.skills.all(),
+            "due_on": goal.due_on,
+        }
         if goal
         else {}
     )
@@ -163,7 +179,7 @@ def goal_edit(request, pk=None):
             _add_error(form, error)
         else:
             return redirect("web:goal", pk=goal.pk)
-    return _form(request, "Изменить цель" if goal else "Новая цель", form, goal)
+    return _form(request, "Изменить дерево" if goal else "Новое дерево задач", form, goal)
 
 
 @login_required

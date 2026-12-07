@@ -61,7 +61,7 @@ def test_plan_cycles_and_history(hero, settings):
     hero.refresh_from_db()
     assert task.removed_at and task.status == "todo"
     assert hero.gold == 5
-    assert LedgerEntry.objects.filter(task=task).count() == 7
+    assert LedgerEntry.objects.filter(task=task).count() == 11
 
 
 def test_foreign_plan_task_skill(hero):

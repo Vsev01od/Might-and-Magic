@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,13 +19,30 @@ from apps.heroes.services import update_profile
 from apps.planner import services
 from apps.planner.models import Task, WeeklyPlan
 from apps.skills.models import Skill
+from apps.skills.services import skill_tree
 
 from .activity_forms import SkillChoice, available_skills
 
 
 class TaskForm(forms.Form):
     title = forms.CharField(label="Название задачи", max_length=160)
-    estimate_minutes = forms.IntegerField(label="Оценка в минутах", min_value=0)
+    starts_at = forms.TimeField(
+        label="Начало",
+        required=False,
+        widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+    )
+    ends_at = forms.TimeField(
+        label="Конец",
+        required=False,
+        widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+    )
+    estimate_minutes = forms.IntegerField(
+        label="Минут без интервала",
+        min_value=0,
+        max_value=2147483647,
+        required=False,
+        help_text="Если указаны начало и конец, длительность посчитается автоматически.",
+    )
     skill = SkillChoice(label="Навык", queryset=Skill.objects.none(), required=False)
     scheduled_on = forms.DateField(
         label="День выполнения",
@@ -41,6 +59,12 @@ class TaskForm(forms.Form):
         self.fields["skill"].queryset = choices
         if not include_date:
             self.fields.pop("scheduled_on")
+        self.order_fields(
+            ["title", "skill", "scheduled_on", "starts_at", "ends_at", "estimate_minutes"]
+        )
+
+    def clean_estimate_minutes(self):
+        return self.cleaned_data["estimate_minutes"] or 0
 
 
 class ProfileForm(forms.Form):
@@ -64,7 +88,24 @@ def date_offset(day, days):
         return None
 
 
+def _week_cards(monday, tasks, today):
+    cards = {
+        day: {"day": day, "url": day_url(day), "today": day == today, "tasks": []}
+        for offset in range(7)
+        if (day := date_offset(monday, offset))
+    }
+    backlog = []
+    for task in tasks:
+        if task.scheduled_on in cards:
+            cards[task.scheduled_on]["tasks"].append(task)
+        else:
+            backlog.append(task)
+    return cards.values(), backlog
+
+
 def return_to_plan(request, task):
+    if request.GET.get("from") == "home":
+        return reverse("web:hero")
     if request.GET.get("from") == "day" and task.scheduled_on:
         return day_url(task.scheduled_on)
     return plan_url(task.plan.week_start)
@@ -87,11 +128,7 @@ def day_page(request):
             form.add_error(None, " ".join(error.messages))
         else:
             return redirect(day_url(day))
-    tasks = list(
-        Task.objects.filter(plan__hero=hero, scheduled_on=day, removed_at=None)
-        .select_related("skill", "goal_step__goal")
-        .order_by("pk")
-    )
+    tasks = list(services.daily_tasks(hero, day))
     previous, following = date_offset(day, -1), date_offset(day, 1)
     return render(
         request,
@@ -102,7 +139,10 @@ def day_page(request):
             "following": day_url(following) if following else None,
             "week_url": plan_url(services.week_start(day)),
             "tasks": tasks,
+            "pending": [task for task in tasks if not task.done_at],
+            "completed": [task for task in tasks if task.done_at],
             "minutes": sum(task.estimate_minutes for task in tasks),
+            "task_points": settings.TASK_DONE_SKILL_POINTS,
             "form": form,
         },
     )
@@ -124,16 +164,16 @@ def plan_page(request):
         if action == "create":
             services.create_plan(hero, monday)
             return redirect(plan_url(monday))
-        if not plan:
-            raise Http404
         if action == "approve":
+            if not plan:
+                raise Http404
             services.approve_plan(hero, plan)
             return redirect(plan_url(monday))
         if action != "add":
             raise Http404
         if form.is_valid():
             try:
-                task = services.create_task(hero, plan, **form.cleaned_data)
+                task = services.create_task(hero, plan, week_of=monday, **form.cleaned_data)
             except ValidationError as error:
                 form.add_error(None, " ".join(error.messages))
             else:
@@ -142,24 +182,26 @@ def plan_page(request):
         list(
             plan.tasks.filter(removed_at=None)
             .select_related("skill", "goal_step__goal")
-            .order_by("scheduled_on", "pk")
+            .order_by("scheduled_on", F("starts_at").asc(nulls_last=True), "pk")
         )
         if plan
         else []
     )
+    cards, backlog = _week_cards(monday, tasks, timezone.localdate())
     return render(
         request,
         "web/plan.html",
         {
             "plan": plan,
-            "tasks": tasks,
+            "cards": cards,
+            "backlog": backlog,
             "form": form,
             "monday": monday,
+            "sunday": date_offset(monday, 6),
             "previous": plan_url(previous) if (previous := date_offset(monday, -7)) else None,
             "following": plan_url(following) if (following := date_offset(monday, 7)) else None,
             "minutes": sum(t.estimate_minutes for t in tasks),
             "limit": hero.weekly_hours_goal * 60,
-            "task_bonus": settings.TASK_DONE_GOLD_BONUS,
         },
     )
 
@@ -178,6 +220,8 @@ def task_edit(request, pk):
             "skill": task.skill_id,
             "estimate_minutes": task.estimate_minutes,
             "scheduled_on": task.scheduled_on,
+            "starts_at": task.starts_at,
+            "ends_at": task.ends_at,
         },
     )
     if form.is_bound and form.is_valid():
@@ -187,7 +231,15 @@ def task_edit(request, pk):
             form.add_error(None, " ".join(error.messages))
         else:
             return redirect(return_to_plan(request, task))
-    return render(request, "web/edit.html", {"title": "Изменить задачу", "form": form})
+    return render(
+        request,
+        "web/edit.html",
+        {
+            "title": "Изменить задачу",
+            "form": form,
+            "back_url": return_to_plan(request, task),
+        },
+    )
 
 
 @login_required
@@ -206,6 +258,13 @@ def task_action(request, pk, action):
         actions[action](hero, task)
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
+    else:
+        feedback = {
+            "done": "Задача выполнена.",
+            "reopen": "Задача возвращена в работу.",
+            "delete": "Задача убрана из плана.",
+        }
+        messages.success(request, feedback[action])
     return redirect(return_to_plan(request, task))
 
 
@@ -221,7 +280,9 @@ def profile_page(request):
         update_profile(hero, **form.cleaned_data)
         messages.success(request, "Профиль сохранён.")
         return redirect("web:profile")
-    return render(request, "web/edit.html", {"title": "Профиль героя", "form": form})
+    return render(
+        request, "web/profile.html", {"hero": hero, "form": form, "nodes": skill_tree(hero)}
+    )
 
 
 @login_required
@@ -230,7 +291,7 @@ def history_page(request):
     hero = get_object_or_404(Hero, user=request.user)
     entries = (
         LedgerEntry.objects.filter(hero=hero)
-        .select_related("timelog__skill", "task")
+        .select_related("timelog__skill", "task", "goal_step", "skill")
         .order_by("-pk")
     )
     kind = request.GET.get("kind", "")

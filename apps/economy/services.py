@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 
 from apps.heroes.services import lock_hero, rank_for_xp
-from apps.planner.models import Task
+from apps.planner.models import GoalStep, Task
 from apps.skills.models import Skill
 from apps.timelog.models import TimeLog
 
@@ -74,30 +74,68 @@ def sync_time_rewards(hero, timelog):
     return hero.rank_id != previous_rank
 
 
+def _apply_completion_entry(entry):
+    if entry.kind == Kind.GOLD:
+        entry.hero.gold += entry.amount
+        entry.hero.save(update_fields=["gold"])
+    else:
+        Skill.objects.filter(hero_id=entry.hero_id, pk=entry.skill_id).update(
+            points=F("points") + entry.amount
+        )
+
+
+def _sync_completion(hero, *, done, awards, **source):
+    entries = LedgerEntry.objects.filter(hero=hero, **source)
+    reversed_ids = entries.filter(reverses__isnull=False).values("reverses_id")
+    outstanding = list(entries.filter(reason=Reason.TASK_DONE).exclude(pk__in=reversed_ids))
+    if done:
+        if outstanding:
+            return
+        for kind, amount, skill_id in awards:
+            entry = entries.create(
+                hero=hero,
+                kind=kind,
+                amount=Decimal(str(amount)),
+                skill_id=skill_id,
+                reason=Reason.TASK_DONE,
+                **source,
+            )
+            _apply_completion_entry(entry)
+        return
+    for original in outstanding:
+        entry = entries.create(
+            hero=hero,
+            kind=original.kind,
+            amount=-original.amount,
+            skill_id=original.skill_id,
+            reason=Reason.REVERSAL,
+            reverses=original,
+            **source,
+        )
+        _apply_completion_entry(entry)
+
+
+def _skill_award(skill_id):
+    return [(Kind.SKILL_POINTS, settings.TASK_DONE_SKILL_POINTS, skill_id)] if skill_id else []
+
+
 @transaction.atomic
 def sync_task_reward(hero, task):
     hero = lock_hero(hero)
     task = Task.objects.get(pk=task.pk, plan__hero=hero)
-    entries = LedgerEntry.objects.filter(hero=hero, task=task)
-    reversed_ids = entries.filter(reverses__isnull=False).values("reverses_id")
-    outstanding = entries.filter(reason=Reason.TASK_DONE).exclude(pk__in=reversed_ids).first()
-    if task.status == Task.Status.DONE and outstanding is None:
-        amount = Decimal(str(settings.TASK_DONE_GOLD_BONUS))
-        entries.create(hero=hero, task=task, kind=Kind.GOLD, amount=amount, reason=Reason.TASK_DONE)
-    elif task.status == Task.Status.TODO and outstanding is not None:
-        amount = -outstanding.amount
-        entries.create(
-            hero=hero,
-            task=task,
-            kind=Kind.GOLD,
-            amount=amount,
-            reason=Reason.REVERSAL,
-            reverses=outstanding,
-        )
-    else:
+    awards = [(Kind.GOLD, settings.TASK_DONE_GOLD_BONUS, None), *_skill_award(task.skill_id)]
+    _sync_completion(hero, done=task.status == Task.Status.DONE, awards=awards, task=task)
+
+
+@transaction.atomic
+def sync_step_reward(hero, step):
+    hero = lock_hero(hero)
+    step = GoalStep.objects.get(pk=step.pk, goal__hero=hero)
+    if Task.objects.filter(goal_step=step, removed_at=None).exists():
         return
-    hero.gold += amount
-    hero.save(update_fields=["gold"])
+    _sync_completion(
+        hero, done=bool(step.done_at), awards=_skill_award(step.skill_id), goal_step=step
+    )
 
 
 @transaction.atomic
