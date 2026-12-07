@@ -8,6 +8,11 @@ env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
+YANDEX_API_KEY = env.str("YANDEX_API_KEY", default="")
+YANDEX_FOLDER_ID = env.str("YANDEX_FOLDER_ID", default="")
+CHAT_MODEL = env.str("CHAT_MODEL", default="yandexgpt-lite/latest")
+CHAT_TOKEN_BUDGET = env.int("CHAT_TOKEN_BUDGET", default=10000)
+CHAT_BUDGET_FILE = BASE_DIR / ".local" / "chat-budget.sqlite3"
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 INSTALLED_APPS = [
@@ -23,6 +28,7 @@ INSTALLED_APPS = [
     "apps.economy",
     "apps.planner",
     "apps.web",
+    "apps.ai",
     "apps.api",
     "rest_framework",
     "drf_spectacular",

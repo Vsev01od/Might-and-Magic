@@ -54,3 +54,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Личные заметки
+/(ИИ агентам не читать).md

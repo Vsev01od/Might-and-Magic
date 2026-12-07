@@ -2,11 +2,14 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
 from . import activity_views, goal_views, planning_views, stat_views
+from .chat_views import chat_page, clear_chat
 from .forms import EmailLoginForm
 from .views import hero_page, home, register, status_page
 
 app_name = "web"
 urlpatterns = [
+    path("chat/", chat_page, name="chat"),
+    path("chat/clear/", clear_chat, name="chat-clear"),
     path("statistics/", stat_views.statistics_page, name="statistics"),
     path("goals/", goal_views.goal_list, name="goals"),
     path("goals/new/", goal_views.goal_edit, name="goal-new"),

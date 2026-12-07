@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}ИИ-чат · Хроники Героя{% endblock %}
+{% block content %}
+<header class="section-top page-title">
+    <div class="page-heading"><h1>ИИ-чат</h1><p>Помощник помнит последние реплики этой сессии.</p></div>
+    {% if history %}
+        <form method="post" action="{% url 'web:chat-clear' %}" onsubmit="return confirm('Удалить все сообщения этого чата?')">
+            {% csrf_token %}
+            <button type="submit" class="text-button danger">Очистить чат</button>
+        </form>
+    {% endif %}
+</header>
+<section class="panel" aria-label="Переписка">
+    {% for item in history %}
+        <p><strong>{% if item.role == 'user' %}Вы{% else %}Помощник{% endif %}</strong><br>
+        {{ item.content|linebreaksbr }}</p>
+    {% empty %}
+        <p class="muted">С чего начнём? Можно обсудить цель или задать вопрос.</p>
+    {% endfor %}
+    <form method="post" class="account-form">
+        {% csrf_token %}{{ form.as_div }}
+        <button type="submit">Отправить</button>
+    </form>
+</section>
+{% endblock %}

@@ -53,7 +53,8 @@ def test_week_nav_day_editor_and_profile(hero, client):
     parser = MainNavigation()
     parser.feed(empty.content.decode())
     assert parser.links == [
-        reverse(f"web:{name}") for name in ("hero", "statistics", "goals", "plan", "profile")
+        reverse(f"web:{name}")
+        for name in ("hero", "statistics", "goals", "plan", "chat", "profile")
     ]
     assert day_url in empty.content.decode()
     assert (
