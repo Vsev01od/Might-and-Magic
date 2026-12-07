@@ -8,6 +8,7 @@
 /.venv/
 /venv/
 /.local/
+/BLACK_AGENT.md
 
 # Байт-код и артефакты сборки Python
 __pycache__/
